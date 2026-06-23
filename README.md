@@ -1,0 +1,324 @@
+# Useful Python Tools
+
+A collection of CLI tools for SEC equity research and document workflows. Install once globally — then a single command guides you through everything with an interactive menu.
+
+---
+
+## Tools
+
+| Command | Script | What it does |
+|---|---|---|
+| `sec-download` | [`tools/edgar_downloader.py`](tools/edgar_downloader.py) | Download 10-K / 10-Q filings from SEC EDGAR by ticker |
+| `sec-convert` | [`tools/convert_to_text.py`](tools/convert_to_text.py) | Convert EDGAR filings → structured `.txt` with preserved tables and headers |
+| `md-convert` | [`tools/md_converter.py`](tools/md_converter.py) | Convert `.md` to `.pdf`, `.docx`, and/or `.html` (no Pandoc required) |
+
+---
+
+## Quick Start — Two Commands
+
+```bash
+# 1. Install (requires uv — see below if you don't have it)
+uv tool install git+https://github.com/Adamj-3x3/Useful-Python-Tools
+
+# 2. Launch
+py-tools
+```
+
+That's it. `py-tools` opens an interactive arrow-key menu and walks you through every option — no flags to memorize, no documentation to read first.
+
+```
+╭──────────────────────────────────────────────────────────╮
+│   py-workflow-utilities                                  │
+│   SEC research · document workflow · zero-friction CLI   │
+╰──────────────────────────────────────────────────────────╯
+
+? What tool do you need?
+❯ Download SEC Filings
+  Convert SEC HTML to Text
+  Convert Markdown to PDF / DOCX / HTML
+  Exit
+```
+
+> **Don't have `uv`?** Install it in one line:
+> ```bash
+> # Windows
+> winget install astral-sh.uv
+>
+> # macOS / Linux
+> curl -LsSf https://astral.sh/uv/install.sh | sh
+> ```
+
+---
+
+## Installation
+
+### Global install — `uv tool install` (recommended)
+
+Installs the package into a dedicated isolated environment and registers `py-tools`, `sec-download`, `sec-convert`, and `md-convert` in your `PATH`. Run them from **any directory, forever**.
+
+```bash
+uv tool install git+https://github.com/Adamj-3x3/Useful-Python-Tools
+```
+
+To upgrade to the latest version:
+
+```bash
+uv tool upgrade py-workflow-utilities
+```
+
+To uninstall:
+
+```bash
+uv tool uninstall py-workflow-utilities
+```
+
+---
+
+### Per-script, no install — `uv run`
+
+Clone or download a single script and run it directly. `uv` reads the [PEP 723](https://peps.python.org/pep-0723/) inline dependency header and auto-installs everything into an isolated cache. No global install, no virtualenv setup.
+
+```bash
+uv run tools/cli.py                          # interactive launcher, standalone
+uv run tools/edgar_downloader.py AAPL MSFT
+uv run tools/convert_to_text.py edgar_filings/AAPL
+uv run tools/md_converter.py report.md
+```
+
+---
+
+### Traditional — `pip` + `requirements.txt`
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+.venv\Scripts\activate           # Windows
+
+pip install -r requirements.txt
+
+python tools/edgar_downloader.py AAPL MSFT
+```
+
+---
+
+## Interactive Mode — `py-tools`
+
+`py-tools` is the primary entry point. It clears the terminal, presents a tool-selection menu, then steps through each option with prompts — you never need to remember a flag name.
+
+**SEC Filing Downloader prompts:**
+- Ticker symbols
+- Form types (10-K+10-Q / 10-K / 10-Q / custom)
+- Output format (htm / txt / both)
+- Date range (optional)
+- Include amendments (yes/no)
+- Output directory
+
+**EDGAR → Plain Text prompts:**
+- Path to the folder of `.htm` files
+- Output directory (optional; defaults to `<input>_txt/`)
+
+**Markdown Converter prompts:**
+- Path to `.md` file
+- Output format (both / pdf / docx / html / all)
+- Custom CSS file (optional)
+- Output path stem (optional)
+
+Press `Enter` to accept a default shown in brackets. Press `Ctrl+C` at any point to exit cleanly.
+
+---
+
+## CLI Reference
+
+The individual commands remain available for scripting, automation, and piping. All three support `--quiet` (suppress Rich output) and `--json` (print structured JSON to stdout).
+
+### `sec-download` — SEC Filing Downloader
+
+Downloads 10-K and 10-Q filings from [SEC EDGAR](https://www.sec.gov/edgar). No API key or account required.
+
+```bash
+# Download 10-K and 10-Q for multiple tickers
+sec-download AAPL MSFT TSLA
+
+# Annual reports only, specific date range
+sec-download SPRB --forms 10-K --start 2020-01-01 --end 2024-12-31
+
+# Download and convert to plain text in one step
+sec-download AAPL --output-format txt
+
+# Save both the original .htm and the converted .txt
+sec-download AAPL --output-format both
+
+# Include 10-K/A and 10-Q/A amendments
+sec-download AAPL --include-amendments
+
+# Pipe structured results to a file or downstream tool
+sec-download AAPL MSFT --json > results.json
+
+# Suppress all output (for use in scripts)
+sec-download AAPL --quiet
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--forms` | `10-K,10-Q` | Comma-separated SEC form types |
+| `--start` | — | Earliest filing date `YYYY-MM-DD` |
+| `--end` | — | Latest filing date `YYYY-MM-DD` |
+| `--include-amendments` | off | Also pull 10-K/A and 10-Q/A |
+| `--out` | `edgar_filings/` | Root output directory |
+| `--output-format` | `htm` | `htm`, `txt`, or `both` |
+| `--quiet` | off | Suppress all Rich output |
+| `--json` | off | Print results as JSON to stdout |
+
+**JSON output schema:**
+```json
+{
+  "AAPL": {
+    "saved": 5,
+    "skipped": 0,
+    "errors": 0,
+    "output_dir": "edgar_filings/AAPL",
+    "files": ["2024-01-28_10-K_0000320193-24-000123.htm"]
+  }
+}
+```
+
+---
+
+### `sec-convert` — EDGAR → Structured Plain Text
+
+Strips HTML markup and SGML wrappers from EDGAR `.htm` files. Unlike a simple tag-stripper, this tool:
+
+- **Preserves financial table structure** — columns are width-aligned, numeric cells right-aligned, a separator marks the header row
+- **Promotes section headers** — `ITEM X.`, `PART X`, and all-caps section titles decorated with ASCII separators
+- **Handles nested tables** — inner tables formatted first so outer tables maintain correct column alignment
+
+Output is suitable for direct use in quantitative models or upload to a Claude Project.
+
+```bash
+# Convert all filings for one ticker
+sec-convert edgar_filings/AAPL
+
+# Custom output directory
+sec-convert edgar_filings/AAPL --out clean_text/AAPL
+
+# Machine-readable output
+sec-convert edgar_filings/AAPL --json
+
+# Silent (for use in scripts)
+sec-convert edgar_filings/AAPL --quiet
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--out` | `<input_dir>_txt/` | Output directory |
+| `--quiet` | off | Suppress progress output |
+| `--json` | off | Print results as JSON to stdout |
+
+**Typical end-to-end workflow:**
+
+```bash
+# Option A — two steps, maximum control
+sec-download AAPL --forms 10-K --start 2022-01-01
+sec-convert edgar_filings/AAPL
+# Upload files from edgar_filings/AAPL_txt/ to your Claude Project
+
+# Option B — single step via --output-format txt
+sec-download AAPL --forms 10-K --output-format txt
+# Upload files from edgar_filings/AAPL/ directly
+```
+
+**JSON output schema:**
+```json
+{
+  "converted": 3,
+  "output_dir": "edgar_filings/AAPL_txt",
+  "files": ["2024-01-28_10-K_0000320193-24-000123.txt"]
+}
+```
+
+---
+
+### `md-convert` — Markdown Converter
+
+Converts `.md` files to `.pdf`, `.docx`, and/or `.html`. Runs entirely on Python — no Pandoc, LibreOffice, or system binaries required.
+
+```bash
+# Convert to both PDF and DOCX (default)
+md-convert report.md
+
+# Single format
+md-convert report.md --format pdf
+md-convert report.md --format docx
+md-convert report.md --format html
+
+# All three formats at once
+md-convert report.md --format all
+
+# Custom CSS for PDF and HTML output
+md-convert report.md --css brand.css
+
+# Custom output path stem (extensions added automatically)
+md-convert report.md --out ~/Documents/report
+
+# Machine-readable output
+md-convert report.md --format all --json
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--format` / `-f` | `both` | `pdf`, `docx`, `html`, `both` (pdf+docx), `all` |
+| `--css` | — | CSS file applied to PDF and HTML outputs |
+| `--out` / `-o` | same dir as input | Output path stem |
+| `--quiet` | off | Suppress status output |
+| `--json` | off | Print output paths as JSON to stdout |
+
+**Supported Markdown:** ATX headings, bold, italic, inline code, fenced code blocks, ordered/unordered lists, blockquotes.
+
+**JSON output schema:**
+```json
+{
+  "input": "report.md",
+  "outputs": {
+    "pdf": "report.pdf",
+    "docx": "report.docx",
+    "html": "report.html"
+  }
+}
+```
+
+---
+
+## Requirements
+
+- Python 3.11+ (managed automatically by `uv`)
+- No external API keys or accounts
+
+---
+
+## Architecture
+
+Each script is a **self-contained PEP 723 file** that can be run with `uv run` standalone, and also a **module in the `tools` package** that exposes a Typer `app` object wired to an entry point by `pyproject.toml`. Both paths work independently — the PEP 723 headers are ignored by the installed package, and the `pyproject.toml` is ignored by standalone `uv run`.
+
+`cli.py` inserts the project root onto `sys.path` at import time so that `from tools.*` works in both standalone and installed contexts.
+
+```
+Useful Python Tools/
+├── tools/
+│   ├── __init__.py              # makes tools/ an importable package
+│   ├── cli.py                   # py-tools interactive launcher
+│   ├── edgar_downloader.py      # sec-download entry point
+│   ├── convert_to_text.py       # sec-convert entry point
+│   └── md_converter.py          # md-convert entry point
+├── pyproject.toml               # build config + entry points
+├── requirements.txt             # pip fallback
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Roadmap
+
+- [ ] `sec-convert`: rowspan support for merged table cells
+- [ ] `md-convert`: Markdown table rendering in DOCX output
+- [ ] `md-convert`: `--toc` flag to control PDF table-of-contents depth
