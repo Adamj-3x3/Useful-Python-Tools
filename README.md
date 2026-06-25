@@ -10,6 +10,7 @@ A collection of CLI tools for SEC equity research and document workflows. Instal
 |---|---|---|
 | `sec-download` | [`tools/edgar_downloader.py`](tools/edgar_downloader.py) | Download 10-K / 10-Q filings from SEC EDGAR by ticker |
 | `sec-convert` | [`tools/convert_to_text.py`](tools/convert_to_text.py) | Convert EDGAR filings → structured `.txt` with preserved tables and headers |
+| `stock-download` | [`tools/stock_downloader.py`](tools/stock_downloader.py) | Download daily OHLCV price history for equity tickers via Yahoo Finance |
 | `md-convert` | [`tools/md_converter.py`](tools/md_converter.py) | Convert `.md` to `.pdf`, `.docx`, and/or `.html` (no Pandoc required) |
 
 ---
@@ -82,6 +83,7 @@ Clone or download a single script and run it directly. `uv` reads the [PEP 723](
 uv run tools/cli.py                          # interactive launcher, standalone
 uv run tools/edgar_downloader.py AAPL MSFT
 uv run tools/convert_to_text.py edgar_filings/AAPL
+uv run tools/stock_downloader.py AAPL MSFT
 uv run tools/md_converter.py report.md
 ```
 
@@ -112,6 +114,13 @@ python tools/edgar_downloader.py AAPL MSFT
 - Date range (optional)
 - Include amendments (yes/no)
 - Output directory
+
+**Stock Data Downloader prompts:**
+- Ticker symbols
+- Start date (default: 2020-01-01)
+- End date (optional; defaults to today)
+- Output directory (optional; defaults to `stock_data/`)
+- Use raw (unadjusted) prices (yes/no)
 
 **EDGAR → Plain Text prompts:**
 - Path to the folder of `.htm` files
@@ -238,6 +247,57 @@ sec-download AAPL --forms 10-K --output-format txt
 
 ---
 
+### `stock-download` — Stock Data Downloader
+
+Downloads daily OHLCV (open, high, low, close, volume) price history from Yahoo Finance. No API key or account required. Each ticker is saved as its own CSV file.
+
+```bash
+# Download price history for multiple tickers (default: 2020-01-01 to today)
+stock-download AAPL MSFT TSLA
+
+# Custom date range
+stock-download QUBT QBTS RGTI IONQ --start 2024-01-01 --end 2024-12-31
+
+# Specify output directory
+stock-download AAPL --out my_data/
+
+# Raw (unadjusted) prices — not corrected for splits or dividends
+stock-download AAPL --no-adjust
+
+# Machine-readable output
+stock-download AAPL MSFT --json > results.json
+
+# Suppress all output (for use in scripts)
+stock-download AAPL --quiet
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--start` / `-s` | `2020-01-01` | Start date `YYYY-MM-DD` |
+| `--end` / `-e` | today | End date `YYYY-MM-DD` |
+| `--out` / `-o` | `stock_data/` | Output directory |
+| `--no-adjust` | off | Save raw prices (not split/dividend adjusted) |
+| `--quiet` / `-q` | off | Suppress all Rich output |
+| `--json` | off | Print results as JSON to stdout |
+
+Output filenames follow the pattern `TICKER_START_to_END.csv`.
+
+**JSON output schema:**
+```json
+{
+  "AAPL": {
+    "ticker": "AAPL",
+    "status": "ok",
+    "rows": 1259,
+    "start": "2020-01-02",
+    "end": "2024-12-31",
+    "file": "stock_data/AAPL_2020-01-01_to_2024-12-31.csv"
+  }
+}
+```
+
+---
+
 ### `md-convert` — Markdown Converter
 
 Converts `.md` files to `.pdf`, `.docx`, and/or `.html`. Runs entirely on Python — no Pandoc, LibreOffice, or system binaries required.
@@ -308,6 +368,7 @@ Useful Python Tools/
 │   ├── cli.py                   # py-tools interactive launcher
 │   ├── edgar_downloader.py      # sec-download entry point
 │   ├── convert_to_text.py       # sec-convert entry point
+│   ├── stock_downloader.py      # stock-download entry point
 │   └── md_converter.py          # md-convert entry point
 ├── pyproject.toml               # build config + entry points
 ├── requirements.txt             # pip fallback

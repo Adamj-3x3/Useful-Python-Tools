@@ -9,6 +9,8 @@
 #   "markdown-pdf",
 #   "python-docx",
 #   "mistune",
+#   "yfinance>=0.2.40",
+#   "pandas>=2.0.0",
 # ]
 # ///
 
@@ -174,6 +176,42 @@ def _run_sec_convert() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Stock Download
+# ---------------------------------------------------------------------------
+
+def _run_stock_download() -> None:
+    _clear()
+    _console.rule("[bold cyan]Stock Data Downloader[/bold cyan]")
+    _console.print()
+
+    raw = _ask(questionary.text, "Ticker symbols (space-separated, e.g. AAPL MSFT TSLA):")
+    if not raw:
+        return
+    tickers = raw.replace(",", " ").split()
+
+    start = (_ask(questionary.text, "Start date (YYYY-MM-DD)  [2020-01-01]:") or "").strip() or "2020-01-01"
+    end   = (_ask(questionary.text, "End date   (YYYY-MM-DD)  [today]:") or "").strip() or None
+
+    raw_out = _ask(questionary.text, "Output directory  [stock_data]:")
+    out_dir = (raw_out or "").strip() or "stock_data"
+
+    no_adjust = _ask(questionary.confirm, "Use raw (unadjusted) prices?", default=False)
+    if no_adjust is None:
+        return
+
+    from tools.stock_downloader import app as stock_app
+
+    args = [*tickers, "--start", start, "--out", out_dir]
+    if end:
+        args += ["--end", end]
+    if no_adjust:
+        args.append("--no-adjust")
+
+    _clear()
+    _invoke(stock_app, args)
+
+
+# ---------------------------------------------------------------------------
 # MD Convert
 # ---------------------------------------------------------------------------
 
@@ -244,6 +282,7 @@ def main() -> None:
         "What tool do you need?",
         choices=[
             "Download SEC Filings",
+            "Download Stock Data",
             "Convert SEC HTML to Text",
             "Convert Markdown to PDF / DOCX / HTML",
             "Exit",
@@ -252,6 +291,8 @@ def main() -> None:
 
     if tool == "Download SEC Filings":
         _run_sec_download()
+    elif tool == "Download Stock Data":
+        _run_stock_download()
     elif tool == "Convert SEC HTML to Text":
         _run_sec_convert()
     elif tool == "Convert Markdown to PDF / DOCX / HTML":
