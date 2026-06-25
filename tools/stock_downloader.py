@@ -67,6 +67,7 @@ def _pull_ticker(
     end: Optional[str],
     out_dir: Path,
     quiet: bool,
+    no_adjust: bool = False,
 ) -> dict:
     """Download daily OHLCV for one ticker and save to CSV. Returns a result dict."""
     if not quiet:
@@ -79,9 +80,8 @@ def _pull_ticker(
             start=start,
             end=end_param,
             interval="1d",
-            auto_adjust=True,   # adjusts for splits/dividends; set False if you want raw
+            auto_adjust=not no_adjust,   # adjusts for splits/dividends; --no-adjust for raw
             progress=False,
-            show_errors=False,
         )
 
         if df.empty:
@@ -175,7 +175,7 @@ def main(
 
     results = {}
     for ticker in tickers:
-        result = _pull_ticker(ticker.upper(), start, end, out_dir, quiet)
+        result = _pull_ticker(ticker.upper(), start, end, out_dir, quiet, no_adjust)
         results[ticker.upper()] = result
 
     # ── summary table ─────────────────────────────────────────────────────────
