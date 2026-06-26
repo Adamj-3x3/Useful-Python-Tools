@@ -1,6 +1,6 @@
 # Useful Python Tools
 
-A collection of CLI tools for SEC equity research and document workflows. Install once globally — then a single command guides you through everything with an interactive menu.
+A collection of CLI tools for financial research and document workflows — SEC filings, stock and crypto price history, and Markdown conversion. Install once globally — then a single command guides you through everything with an interactive menu.
 
 ---
 
@@ -36,6 +36,8 @@ That's it. `py-tools` opens an interactive arrow-key menu and walks you through 
 
 ? What tool do you need?
 ❯ Download SEC Filings
+  Download Stock Data
+  Download Crypto Data
   Convert SEC HTML to Text
   Convert Markdown to PDF / DOCX / HTML
   Exit
@@ -56,7 +58,7 @@ That's it. `py-tools` opens an interactive arrow-key menu and walks you through 
 
 ### Global install — `uv tool install` (recommended)
 
-Installs the package into a dedicated isolated environment and registers `py-tools`, `sec-download`, `sec-convert`, and `md-convert` in your `PATH`. Run them from **any directory, forever**.
+Installs the package into a dedicated isolated environment and registers `py-tools`, `sec-download`, `sec-convert`, `stock-download`, `crypto-download`, and `md-convert` in your `PATH`. Run them from **any directory, forever**.
 
 ```bash
 uv tool install git+https://github.com/Adamj-3x3/Useful-Python-Tools
@@ -147,7 +149,7 @@ Press `Enter` to accept a default shown in brackets. Press `Ctrl+C` at any point
 
 ## CLI Reference
 
-The individual commands remain available for scripting, automation, and piping. All three support `--quiet` (suppress Rich output) and `--json` (print structured JSON to stdout).
+The individual commands remain available for scripting, automation, and piping. They all support `--quiet` (suppress Rich output) and `--json` (print structured JSON to stdout).
 
 ### `sec-download` — SEC Filing Downloader
 
