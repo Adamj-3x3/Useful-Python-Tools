@@ -38,11 +38,12 @@ dependencies = [
 # ---------------------------------------------------------------------------
 
 [project.scripts]
-py-tools     = "tools.cli:app"
-sec-download = "tools.edgar_downloader:app"
-sec-convert    = "tools.convert_to_text:app"
-stock-download = "tools.stock_downloader:app"
-md-convert     = "tools.md_converter:app"
+py-tools        = "tools.cli:app"
+sec-download    = "tools.edgar_downloader:app"
+sec-convert     = "tools.convert_to_text:app"
+stock-download  = "tools.stock_downloader:app"
+crypto-download = "tools.crypto_downloader:app"
+md-convert      = "tools.md_converter:app"
 
 # ---------------------------------------------------------------------------
 # Project links

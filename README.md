@@ -11,6 +11,7 @@ A collection of CLI tools for SEC equity research and document workflows. Instal
 | `sec-download` | [`tools/edgar_downloader.py`](tools/edgar_downloader.py) | Download 10-K / 10-Q filings from SEC EDGAR by ticker |
 | `sec-convert` | [`tools/convert_to_text.py`](tools/convert_to_text.py) | Convert EDGAR filings → structured `.txt` with preserved tables and headers |
 | `stock-download` | [`tools/stock_downloader.py`](tools/stock_downloader.py) | Download daily OHLCV price history for equity tickers via Yahoo Finance |
+| `crypto-download` | [`tools/crypto_downloader.py`](tools/crypto_downloader.py) | Download OHLCV candles (1m–1d) for crypto via the Coinbase public API |
 | `md-convert` | [`tools/md_converter.py`](tools/md_converter.py) | Convert `.md` to `.pdf`, `.docx`, and/or `.html` (no Pandoc required) |
 
 ---
@@ -84,6 +85,7 @@ uv run tools/cli.py                          # interactive launcher, standalone
 uv run tools/edgar_downloader.py AAPL MSFT
 uv run tools/convert_to_text.py edgar_filings/AAPL
 uv run tools/stock_downloader.py AAPL MSFT
+uv run tools/crypto_downloader.py BTC ETH
 uv run tools/md_converter.py report.md
 ```
 
@@ -121,6 +123,13 @@ python tools/edgar_downloader.py AAPL MSFT
 - End date (optional; defaults to today)
 - Output directory (optional; defaults to `stock_data/`)
 - Use raw (unadjusted) prices (yes/no)
+
+**Crypto Data Downloader prompts:**
+- Symbols (quoted against USD automatically, e.g. BTC → BTC-USD)
+- Candle interval (1d / 1h / 15m / 5m / 1m)
+- Start date (default: 2020-01-01)
+- End date (optional; defaults to today)
+- Output directory (optional; defaults to `crypto_data/`)
 
 **EDGAR → Plain Text prompts:**
 - Path to the folder of `.htm` files
@@ -298,6 +307,61 @@ Output filenames follow the pattern `TICKER_START_to_END.csv`.
 
 ---
 
+### `crypto-download` — Crypto Data Downloader
+
+Downloads historical OHLCV candles from the [Coinbase public API](https://docs.cloud.coinbase.com/exchange/reference). No API key or account required, and US-accessible. Unlike daily-only equity data, this supports true intraday candles down to 1-minute resolution. Each symbol is saved as its own CSV file.
+
+Symbols are quoted against USD automatically (`BTC` → `BTC-USD`); pass a full pair to override the quote currency.
+
+```bash
+# Daily candles for multiple coins (default: 2020-01-01 to today)
+crypto-download BTC ETH SOL
+
+# Hourly candles over a custom range
+crypto-download SOL --interval 1h --start 2024-01-01 --end 2024-06-30
+
+# Minute-level data for a single day
+crypto-download BTC-USD --interval 1m --start 2024-06-01 --end 2024-06-02
+
+# Specify output directory
+crypto-download ETH --out my_data/
+
+# Machine-readable output
+crypto-download BTC ETH --json > results.json
+
+# Suppress all output (for use in scripts)
+crypto-download BTC --quiet
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--interval` / `-i` | `1d` | Candle size: `1m`, `5m`, `15m`, `1h`, `1d` |
+| `--start` / `-s` | `2020-01-01` | Start date `YYYY-MM-DD` |
+| `--end` / `-e` | today | End date `YYYY-MM-DD` |
+| `--out` / `-o` | `crypto_data/` | Output directory |
+| `--quiet` / `-q` | off | Suppress all Rich output |
+| `--json` | off | Print results as JSON to stdout |
+
+Output filenames follow the pattern `PAIR_INTERVAL_START_to_END.csv` (e.g. `BTC-USD_1h_2024-01-01_to_2024-06-30.csv`).
+
+> **Note:** intraday requests over long ranges can require many paginated API calls (300 candles each). A multi-year 1-minute pull is large and slow — prefer coarser intervals for wide ranges.
+
+**JSON output schema:**
+```json
+{
+  "BTC-USD": {
+    "symbol": "BTC-USD",
+    "status": "ok",
+    "rows": 4344,
+    "start": "2024-01-01 00:00:00",
+    "end": "2024-06-30 23:00:00",
+    "file": "crypto_data/BTC-USD_1h_2024-01-01_to_2024-06-30.csv"
+  }
+}
+```
+
+---
+
 ### `md-convert` — Markdown Converter
 
 Converts `.md` files to `.pdf`, `.docx`, and/or `.html`. Runs entirely on Python — no Pandoc, LibreOffice, or system binaries required.
@@ -369,6 +433,7 @@ Useful Python Tools/
 │   ├── edgar_downloader.py      # sec-download entry point
 │   ├── convert_to_text.py       # sec-convert entry point
 │   ├── stock_downloader.py      # stock-download entry point
+│   ├── crypto_downloader.py     # crypto-download entry point
 │   └── md_converter.py          # md-convert entry point
 ├── pyproject.toml               # build config + entry points
 ├── requirements.txt             # pip fallback

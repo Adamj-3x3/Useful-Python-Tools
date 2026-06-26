@@ -20,6 +20,7 @@ uv.lock
 edgar_filings/
 *_txt/
 stock_data/
+crypto_data/
 
 # OS
 .DS_Store

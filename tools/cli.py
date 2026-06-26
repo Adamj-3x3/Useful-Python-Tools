@@ -220,6 +220,51 @@ def _run_stock_download() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Crypto Download
+# ---------------------------------------------------------------------------
+
+def _run_crypto_download() -> None:
+    _clear()
+    _console.rule("[bold cyan]Crypto Data Downloader[/bold cyan]")
+    _console.print()
+
+    raw = _ask(questionary.text, "Symbols (space-separated, e.g. BTC ETH SOL):")
+    if not raw:
+        return
+    symbols = raw.replace(",", " ").split()
+
+    interval_choice = _ask(
+        questionary.select,
+        "Candle interval:",
+        choices=[
+            "1d   — daily (default)",
+            "1h   — hourly",
+            "15m  — 15 minutes",
+            "5m   — 5 minutes",
+            "1m   — 1 minute",
+        ],
+    )
+    if interval_choice is None:
+        return
+    interval = interval_choice.split()[0]  # "1d", "1h", "15m", "5m", "1m"
+
+    start = (_ask(questionary.text, "Start date (YYYY-MM-DD)  [2020-01-01]:") or "").strip() or "2020-01-01"
+    end   = (_ask(questionary.text, "End date   (YYYY-MM-DD)  [today]:") or "").strip() or None
+
+    raw_out = _ask(questionary.text, "Output directory  [crypto_data]:")
+    out_dir = (raw_out or "").strip() or "crypto_data"
+
+    from tools.crypto_downloader import app as crypto_app
+
+    args = [*symbols, "--interval", interval, "--start", start, "--out", out_dir]
+    if end:
+        args += ["--end", end]
+
+    _clear()
+    _invoke(crypto_app, args)
+
+
+# ---------------------------------------------------------------------------
 # MD Convert
 # ---------------------------------------------------------------------------
 
@@ -291,6 +336,7 @@ def main() -> None:
         choices=[
             "Download SEC Filings",
             "Download Stock Data",
+            "Download Crypto Data",
             "Convert SEC HTML to Text",
             "Convert Markdown to PDF / DOCX / HTML",
             "Exit",
@@ -301,6 +347,8 @@ def main() -> None:
         _run_sec_download()
     elif tool == "Download Stock Data":
         _run_stock_download()
+    elif tool == "Download Crypto Data":
+        _run_crypto_download()
     elif tool == "Convert SEC HTML to Text":
         _run_sec_convert()
     elif tool == "Convert Markdown to PDF / DOCX / HTML":
