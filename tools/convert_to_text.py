@@ -31,6 +31,15 @@ from bs4 import BeautifulSoup
 from rich.console import Console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 
+# Ensure UTF-8 output so Rich glyphs (→ ✓ ✗) don't crash on Windows consoles
+# (cp1252) when stdout/stderr is piped or redirected.
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 app = typer.Typer(
     name="edgar-convert",
     help="Convert EDGAR .htm filings to structured plain text.",

@@ -30,6 +30,14 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+# Ensure UTF-8 output so Rich glyphs (→ ✓ ✗) don't crash on Windows consoles
+# (cp1252) when stdout/stderr is piped or redirected.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 import click
 import questionary
 import typer

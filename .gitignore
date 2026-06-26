@@ -19,6 +19,7 @@ uv.lock
 # Generated output (data, not source)
 edgar_filings/
 *_txt/
+stock_data/
 
 # OS
 .DS_Store

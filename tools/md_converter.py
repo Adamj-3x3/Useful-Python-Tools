@@ -39,6 +39,15 @@ from typing import Annotated, Optional
 import typer
 from rich.console import Console
 
+# Ensure UTF-8 output so Rich glyphs (→ ✓ ✗) don't crash on Windows consoles
+# (cp1252) when stdout/stderr is piped or redirected.
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 app = typer.Typer(
     name="md-converter",
     help="Convert Markdown to PDF, DOCX, and/or HTML without Pandoc.",
